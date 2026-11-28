@@ -1,0 +1,11 @@
+langchain>=1.2
+langchain-community>=0.4
+langchain-openai>=1.1
+langchain-chroma>=1.0
+dashscope>=1.24
+rank_bm25
+jieba
+numpy
+fastapi
+uvicorn
+pydantic>=2
