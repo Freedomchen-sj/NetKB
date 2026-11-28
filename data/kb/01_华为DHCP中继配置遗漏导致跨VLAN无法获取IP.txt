@@ -1,0 +1,32 @@
+【华为S5755交换机DHCP中继配置遗漏导致跨网段终端无法获取IP地址】
+来源：华为官方技术支持案例库 EKB1100152701（info.support.huawei.com/enterprise/zh/knowledge/EKB1100152701，发布时间2025-09-20）
+
+【问题描述】
+某大型企业网络架构优化，采用华为S5755-H48T4XC（软件版本V200R022C10SPC600）作为核心接入交换机。网络采用集中式管理，划分了多个业务VLAN，计划在核心层部署一台独立的DHCP服务器为所有VLAN终端分配IP地址。配置完成后，连接在VLAN 10（生产网段）的终端可以正常获取IP地址，但连接在新建VLAN 20（访客网段）的终端始终无法获取IP地址，系统日志显示"无法联系DHCP服务器"。而直接在VLAN 20内部署一台临时DHCP服务器则可正常分配地址。
+
+【告警信息】
+交换机本地日志：%DHCP/6/FAILED: OID [oid] DHCP relay failed to send request. (VlanIf=20, Reason="No route to DHCP server")
+网管平台告警：VLAN 20内超过80%的终端未能成功获取IP地址。
+终端事件：DHCP客户端无法从网络接收来自DHCP服务器的响应。
+
+【处理过程】
+1. 登录S5755交换机，使用 display dhcp relay 命令检查DHCP中继状态，发现仅VLANif10接口上配置了中继功能。
+2. 使用 display ip pool interface Vlanif20 检查VLANif20接口地址池配置，确认地址池已正确创建且未被耗尽。
+3. 在VLANif20接口下ping测DHCP服务器地址，发现网络不可达。
+4. 执行 display ip interface brief Vlanif20，确认VLANif20接口状态为Up，且已配置正确的IP地址。
+5. 检查路由表，确认存在到达DHCP服务器网段的路由。关键发现：DHCP服务器位于管理VDC/VRF实例中，而VLAN 20属于业务VDC/VRF，两个VRF之间默认路由隔离。
+6. 执行 display current-configuration interface Vlanif20，发现该接口下缺少 dhcp select relay 命令启用中继功能；且未配置 dhcp relay server-ip 指向正确的DHCP服务器地址。
+
+【根因】
+DHCP请求是广播包，无法跨网段传播。故障根本原因是DHCP中继配置不完整且缺乏跨VRF路由设计：在新建的VLANif20接口下遗漏了 dhcp select relay 和 dhcp relay server-ip 命令，且中继报文无法跨VRF路由到DHCP服务器。
+
+【解决方案】
+system-view
+interface Vlanif20
+ dhcp select relay
+ dhcp relay server-ip 10.10.100.100
+commit
+如果DHCP服务器位于不同VRF：方案一在全局和对应VRF下配置静态路由互通；方案二（推荐）将DHCP服务器部署在全局路由表中，避免复杂的跨VRF中继问题。补全配置后VLAN 20内终端立即成功获取IP地址。
+
+【建议与总结】
+对需要启用DHCP中继的每个VLAN接口建立配置核查清单：1) dhcp select relay；2) dhcp relay server-ip x.x.x.x；3) 到达服务器的路由可达性验证。DHCP中继是接口粒度的配置，在多VRF、VXLAN环境中必须确认中继报文转发路径与网络架构匹配。新建业务VLAN上线前应验证获取IP、访问网关、DNS解析等基本能力。
