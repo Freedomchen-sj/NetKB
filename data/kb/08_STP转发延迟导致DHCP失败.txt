@@ -1,0 +1,16 @@
+【STP端口转发延迟导致DHCP获取失败（网络工程笔记）】
+来源：atlascommtech《Devices Can't Get an IP: DHCP Troubleshooting on Switches》（atlascommtech.com/notes/dhcp-address-assignment-failure）
+
+【原因】
+如果交换机端口未配置为STP边缘端口（edge port），终端接入时端口UP会被当作拓扑变化，触发STP重新计算——期间端口经历Listening+Learning共约30秒不转发任何数据。而终端的DHCP客户端通常只发送4次Discover（约14秒超时重试），如果4次Discover全部落在这30秒静默窗口内，终端最终报"DHCP获取失败"，这与DHCP服务器、地址池配置完全无关。
+
+【判断方法】
+- 故障呈现"接入瞬间拿不到IP，等待几十秒后再renew就能拿到"的时间相关性；
+- 端口日志出现STP状态迁移（discarding→learning→forwarding）；
+- 服务器侧能看到Discover到达与否：若Discover都到不了服务器，问题在二层转发窗口，不在DHCP层。
+
+【解决】
+将接终端的端口配置为边缘端口（华为：stp edged-port enable；Cisco：spanning-tree portfast），端口UP后立即进入转发状态，跳过30秒延迟。上行/互联端口严禁配置边缘端口，防止环路。
+
+【要点】
+DHCP获取失败不一定是DHCP问题——二层STP计时器、端口安全、环路检测等都会在"终端刚接入"这个时间点制造与DHCP相似的表象。排查时应先确认Discover报文是否到达服务器，再决定向三层还是二层方向深挖。
