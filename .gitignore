@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+chroma_db/
+logs/
+*.log
+.idea/
+.vscode/
+md5.text
+md5.txt
+data/parents.json
