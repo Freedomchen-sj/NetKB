@@ -1,0 +1,272 @@
+{
+ "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt#S0": {
+  "id": "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt#S0",
+  "doc": "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt",
+  "title": "华为S5755交换机DHCP中继配置遗漏导致跨网段终端无法获取IP地址",
+  "content": "来源：华为官方技术支持案例库 EKB1100152701（info.support.huawei.com/enterprise/zh/knowledge/EKB1100152701，发布时间2025-09-20）"
+ },
+ "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt#S1": {
+  "id": "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt#S1",
+  "doc": "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt",
+  "title": "问题描述",
+  "content": "某大型企业网络架构优化，采用华为S5755-H48T4XC（软件版本V200R022C10SPC600）作为核心接入交换机。网络采用集中式管理，划分了多个业务VLAN，计划在核心层部署一台独立的DHCP服务器为所有VLAN终端分配IP地址。配置完成后，连接在VLAN 10（生产网段）的终端可以正常获取IP地址，但连接在新建VLAN 20（访客网段）的终端始终无法获取IP地址，系统日志显示\"无法联系DHCP服务器\"。而直接在VLAN 20内部署一台临时DHCP服务器则可正常分配地址。"
+ },
+ "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt#S2": {
+  "id": "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt#S2",
+  "doc": "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt",
+  "title": "告警信息",
+  "content": "交换机本地日志：%DHCP/6/FAILED: OID [oid] DHCP relay failed to send request. (VlanIf=20, Reason=\"No route to DHCP server\")\n网管平台告警：VLAN 20内超过80%的终端未能成功获取IP地址。\n终端事件：DHCP客户端无法从网络接收来自DHCP服务器的响应。"
+ },
+ "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt#S3": {
+  "id": "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt#S3",
+  "doc": "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt",
+  "title": "处理过程",
+  "content": "1. 登录S5755交换机，使用 display dhcp relay 命令检查DHCP中继状态，发现仅VLANif10接口上配置了中继功能。\n2. 使用 display ip pool interface Vlanif20 检查VLANif20接口地址池配置，确认地址池已正确创建且未被耗尽。\n3. 在VLANif20接口下ping测DHCP服务器地址，发现网络不可达。\n4. 执行 display ip interface brief Vlanif20，确认VLANif20接口状态为Up，且已配置正确的IP地址。\n5. 检查路由表，确认存在到达DHCP服务器网段的路由。关键发现：DHCP服务器位于管理VDC/VRF实例中，而VLAN 20属于业务VDC/VRF，两个VRF之间默认路由隔离。\n6. 执行 display current-configuration interface Vlanif20，发现该接口下缺少 dhcp select relay 命令启用中继功能；且未配置 dhcp relay server-ip 指向正确的DHCP服务器地址。"
+ },
+ "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt#S4": {
+  "id": "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt#S4",
+  "doc": "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt",
+  "title": "根因",
+  "content": "DHCP请求是广播包，无法跨网段传播。故障根本原因是DHCP中继配置不完整且缺乏跨VRF路由设计：在新建的VLANif20接口下遗漏了 dhcp select relay 和 dhcp relay server-ip 命令，且中继报文无法跨VRF路由到DHCP服务器。"
+ },
+ "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt#S5": {
+  "id": "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt#S5",
+  "doc": "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt",
+  "title": "解决方案",
+  "content": "system-view\ninterface Vlanif20\n dhcp select relay\n dhcp relay server-ip 10.10.100.100\ncommit\n如果DHCP服务器位于不同VRF：方案一在全局和对应VRF下配置静态路由互通；方案二（推荐）将DHCP服务器部署在全局路由表中，避免复杂的跨VRF中继问题。补全配置后VLAN 20内终端立即成功获取IP地址。"
+ },
+ "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt#S6": {
+  "id": "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt#S6",
+  "doc": "01_华为DHCP中继配置遗漏导致跨VLAN无法获取IP.txt",
+  "title": "建议与总结",
+  "content": "对需要启用DHCP中继的每个VLAN接口建立配置核查清单：1) dhcp select relay；2) dhcp relay server-ip x.x.x.x；3) 到达服务器的路由可达性验证。DHCP中继是接口粒度的配置，在多VRF、VXLAN环境中必须确认中继报文转发路径与网络架构匹配。新建业务VLAN上线前应验证获取IP、访问网关、DNS解析等基本能力。"
+ },
+ "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S0": {
+  "id": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S0",
+  "doc": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt",
+  "title": "华为S5735接入交换机DHCP Snooping上联口未trust导致终端获取不到IP地址",
+  "content": "来源：CSDN博客\"交换机下挂终端获取不到IP地址故障处理\"（blog.csdn.net/qq_58755304/article/details/168521965，作者\"网络工程师老李\"，2026-10-23）"
+ },
+ "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S1": {
+  "id": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S1",
+  "doc": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt",
+  "title": "关键字",
+  "content": "DHCP、DHCP Snooping、trust、地址获取失败"
+ },
+ "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S2": {
+  "id": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S2",
+  "doc": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt",
+  "title": "产品",
+  "content": "S5735-L48T4X-A"
+ },
+ "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S3": {
+  "id": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S3",
+  "doc": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt",
+  "title": "故障类型",
+  "content": "配置类故障"
+ },
+ "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S4": {
+  "id": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S4",
+  "doc": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt",
+  "title": "问题描述",
+  "content": "组网：核心交换机S12700E作为DHCP服务器（全局地址池），通过Eth-Trunk下联S5735-L48T4X-A接入交换机，终端从接入交换机接入。\n故障现象：在S5735全局及VLAN启用DHCP Snooping后，该交换机下挂终端获取不到IP地址（获取结果为169.254.x.x自动私有地址）；连接核心交换机直接下联端口的终端获取正常，说明DHCP服务器本身工作正常。\n复现条件：终端 ipconfig /release 后重新 ipconfig /renew，均无法获取。"
+ },
+ "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S5": {
+  "id": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S5",
+  "doc": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt",
+  "title": "告警信息",
+  "content": "%DHCP/4/DHCP_NOT_TRUSTED: The dhcp packet received from interface GigabitEthernet0/0/48 is discarded because the interface is untrusted."
+ },
+ "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S6": {
+  "id": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S6",
+  "doc": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt",
+  "title": "处理过程",
+  "content": "1. 在终端抓包确认：DHCP Discover发出、无Offer返回，初步判断上行DHCP报文被中间设备丢弃。\n2. 在S5735上 display dhcp snooping configuration，发现全局和VLAN已使能Snooping，但所有端口均为默认untrusted状态，上联口Eth-Trunk1未配置trust。\n3. display dhcp snooping statistics，上联口收到的Offer/ACK报文被大量丢弃，与告警日志一致。\n4. 在上联口配置 dhcp snooping trusted，并保留用户端口untrusted（防私设DHCP服务器）。\n5. 终端重新 ipconfig /renew，秒级获取到正确IP地址，多楼层抽测均正常。"
+ },
+ "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S7": {
+  "id": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S7",
+  "doc": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt",
+  "title": "根因",
+  "content": "使能DHCP Snooping后，所有端口默认为untrusted，合法DHCP服务器经上联口返回的Offer/ACK报文被丢弃，导致终端获取不到IP地址。"
+ },
+ "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S8": {
+  "id": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S8",
+  "doc": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt",
+  "title": "解决方案",
+  "content": "1. 上联口（Eth-Trunk1）配置 dhcp snooping trusted；\n2. 用户端口保持untrusted，实现防私设DHCP服务器功能；\n3. 验证终端可正常获取地址后闭环。"
+ },
+ "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S9": {
+  "id": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt#S9",
+  "doc": "02_华为DHCP_Snooping未配置trust导致终端获取不到IP.txt",
+  "title": "建议与总结",
+  "content": "启用DHCP Snooping的标准动作是\"三步\"：全局使能→VLAN使能→上行口trust，缺一不可。终端获取不到IP时，按\"终端抓包→中间设备丢包统计→Snooping trust配置\"顺序排查，可快速定位；DHCP Snooping相关的discard日志通常直接指向根因。"
+ },
+ "03_同VLAN跨交换机不通排查步骤.txt#S0": {
+  "id": "03_同VLAN跨交换机不通排查步骤.txt#S0",
+  "doc": "03_同VLAN跨交换机不通排查步骤.txt",
+  "title": "同VLAN内设备互通故障排查方法（TP-LINK Omada交换机官方指南）",
+  "content": "来源：TP-LINK Omada官方知识库《What to Do if Devices in the Same VLAN Cannot Communicate with Each Other When Connected to a TP-Link Switch》（support.omadanetworks.com/ca/document/13174/）"
+ },
+ "03_同VLAN跨交换机不通排查步骤.txt#S1": {
+  "id": "03_同VLAN跨交换机不通排查步骤.txt#S1",
+  "doc": "03_同VLAN跨交换机不通排查步骤.txt",
+  "title": "场景",
+  "content": "两台配置静态IP、同属VLAN 10的PC分别接入三台交换机，彼此无法通信。数据报文需跨三台交换机传输。"
+ },
+ "03_同VLAN跨交换机不通排查步骤.txt#S2": {
+  "id": "03_同VLAN跨交换机不通排查步骤.txt#S2",
+  "doc": "03_同VLAN跨交换机不通排查步骤.txt",
+  "title": "排查步骤",
+  "content": "Step 1 检查端口状态：SYSTEM > System Info > System Summary 确认接PC的端口与上行端口均为Link Up。若端口状态不稳定或协商速率异常，到MAINTENANCE > Device Diagnostics做线缆检测，确认网线正常。\n\nStep 2 检查生成树与环路检测状态：独立模式下STP与环路检测默认关闭；控制器模式下STP关闭、环路检测默认开启。若STP开启，到L2 FEATURES > Spanning Tree > Port Config确认上行口状态为Forwarding而非被阻塞（Discarding/Blocking说明该口被STP挡住，同VLAN流量无法通过）。若环路检测开启，到L2 FEATURES > Switching > Port > Loopback Detection确认端口未被环路阻断。\n方法1：CLI查看端口丢弃计数，Tx Discards/Rx Discards为0表示无拥塞丢包。\n方法2：MAINTENANCE > Traffic Monitor观察端口收发字节数，推算平均吞吐与带宽比较，判断是否拥塞。\n\nStep 3 检查VLAN是否创建：L2 FEATURES > VLAN > 802.1Q VLAN 确认VLAN 10已在每台中间交换机上创建。任何一台未创建该VLAN，报文都会被丢弃——这是同VLAN跨多交换机不通的最常见原因。\n\nStep 4 检查端口VLAN配置：L2 FEATURES > VLAN > 802.1Q VLAN > VLAN Config，确认接PC的端口以untagged方式加入VLAN 10，级联上行端口以tagged方式加入VLAN 10。PC口通常untagged、级联口必须tagged。\n\nStep 5 检查PVID配置：L2 FEATURES > VLAN > 802.1Q VLAN > Port Config，接PC端口的PVID应设为10（收到untagged帧时打上VLAN 10标签），级联口PVID保持默认1。PVID配错会导致untagged报文进入错误VLAN。\n\nStep 6 检查MAC地址表：L2 FEATURES > Switching > MAC Address > Address Table，确认MAC、VLAN ID与端口的映射正确。映射错误（如MAC学习在错误端口/VLAN）会导致转发失败，可清除MAC表重新学习。\n\nStep 7 检查过滤策略：SECURITY > ACL 确认没有ACL拦截VLAN 10流量；SECURITY > IPv4 IMPB 确认ARP Detection、IPv4 Source Guard未启用（默认关闭），这些安全特性启用后未正确绑定也会丢弃正常报文。"
+ },
+ "03_同VLAN跨交换机不通排查步骤.txt#S3": {
+  "id": "03_同VLAN跨交换机不通排查步骤.txt#S3",
+  "doc": "03_同VLAN跨交换机不通排查步骤.txt",
+  "title": "要点总结",
+  "content": "同VLAN互通故障的排查顺序：物理链路→STP/环路检测阻塞→丢包统计→VLAN创建→端口tag/untagged→PVID→MAC表→ACL与IMPB。核心原理：跨交换机同VLAN通信要求链路上每一台交换机都创建了该VLAN，且级联口trunk放行该VLAN（tagged）。"
+ },
+ "04_华为VLAN基础配置命令.txt#S0": {
+  "id": "04_华为VLAN基础配置命令.txt#S0",
+  "doc": "04_华为VLAN基础配置命令.txt",
+  "title": "华为交换机VLAN基础配置与命令（S5700/S6700 V200R024C00配置指南摘录）",
+  "content": "来源：华为S1700/S5700/S6700 V600R024C00配置指南-以太网交换 EDOC1100411515（info.support.huawei.com/enterprise/zh/doc/EDOC1100411515）"
+ },
+ "04_华为VLAN基础配置命令.txt#S1": {
+  "id": "04_华为VLAN基础配置命令.txt#S1",
+  "doc": "04_华为VLAN基础配置命令.txt",
+  "title": "VLAN简介",
+  "content": "VLAN将不需要互访的主机隔离，可提高网络安全、减少广播流量、抑制广播风暴。接口加入VLAN后才能转发该VLAN的报文。基于端口的VLAN划分使同一VLAN内主机互通、不同VLAN间隔离，广播报文被限制在VLAN内。以太网接口分为Access、Trunk、Hybrid、Dot1q-tunnel四种链路类型。"
+ },
+ "04_华为VLAN基础配置命令.txt#S2": {
+  "id": "04_华为VLAN基础配置命令.txt#S2",
+  "doc": "04_华为VLAN基础配置命令.txt",
+  "title": "创建和删除VLAN",
+  "content": "执行 system-view 进入系统视图。\n执行 vlan vlan-id 创建VLAN并进入VLAN视图（VLAN已存在则直接进入）。VLAN取值范围1～4094，VLAN 1为默认VLAN不可删除。\n通过 vlan configuration 命令可不创建VLAN直接进入VLAN配置视图，但对应VLAN及配置不生效，必须通过 vlan vlan-id 创建后配置才生效。\n批量创建：vlan batch { vlan-id1 [ to vlan-id2 ] | to vlan-id3 }。\n删除：undo vlan vlan-id（不能删除VLAN 1及仍在转发报文的VLAN）。"
+ },
+ "04_华为VLAN基础配置命令.txt#S3": {
+  "id": "04_华为VLAN基础配置命令.txt#S3",
+  "doc": "04_华为VLAN基础配置命令.txt",
+  "title": "配置接口加入VLAN",
+  "content": "Access接口（接终端）：\ninterface GigabitEthernet0/0/1\n port link-type access\n port default vlan 10\nTrunk接口（交换机互联，需放行多VLAN带标签通过）：\ninterface GigabitEthernet0/0/24\n port link-type trunk\n port trunk allow-pass vlan 10 20\nHybrid接口可同时带标签与不带标签发送，配置 port hybrid pvid vlan、port hybrid untagged/tagged vlan 控制。"
+ },
+ "04_华为VLAN基础配置命令.txt#S4": {
+  "id": "04_华为VLAN基础配置命令.txt#S4",
+  "doc": "04_华为VLAN基础配置命令.txt",
+  "title": "配置VLANIF接口（三层VLAN间路由）",
+  "content": "不同VLAN间互通必须经过三层设备。在交换机上创建VLANIF接口并配置IP作为VLAN网关：\ninterface Vlanif10\n ip address 192.168.10.1 255.255.255.0\ninterface Vlanif20\n ip address 192.168.20.1 255.255.255.0\n开启ARP代理与路由后实现VLAN间转发。"
+ },
+ "04_华为VLAN基础配置命令.txt#S5": {
+  "id": "04_华为VLAN基础配置命令.txt#S5",
+  "doc": "04_华为VLAN基础配置命令.txt",
+  "title": "维护与查看命令",
+  "content": "display vlan [vlan-id | all | summary]：查看VLAN创建情况及成员端口。\ndisplay port vlan：查看接口链路类型与所属VLAN。\ndisplay vlan verbose：查看VLAN详细信息。\ndisplay ip interface brief：查看VLANIF接口状态与IP。"
+ },
+ "04_华为VLAN基础配置命令.txt#S6": {
+  "id": "04_华为VLAN基础配置命令.txt#S6",
+  "doc": "04_华为VLAN基础配置命令.txt",
+  "title": "VLAN常见配置错误",
+  "content": "1. 终端口配成trunk且PVID错误，报文进入非预期VLAN。\n2. 级联口未 allow-pass 目标VLAN，跨交换机同VLAN不通。\n3. 只在一台交换机创建VLAN，中间设备缺VLAN导致丢弃。\n4. VLANIF未配置IP或未up，VLAN间路由失败。\n5. 误用 vlan configuration 进入视图配置后以为生效，实际VLAN未创建。"
+ },
+ "05_无法获取IP的常见原因_锐捷与Cisco中继.txt#S0": {
+  "id": "05_无法获取IP的常见原因_锐捷与Cisco中继.txt#S0",
+  "doc": "05_无法获取IP的常见原因_锐捷与Cisco中继.txt",
+  "title": "终端无法获取IP地址的常见原因（锐捷网络常见问题一本通摘录）",
+  "content": "来源：锐捷官方支持文档《锐捷产品常见问题一本通V5.1-常见故障》（image.ruijie.com.cn，RAL-0040）"
+ },
+ "05_无法获取IP的常见原因_锐捷与Cisco中继.txt#S1": {
+  "id": "05_无法获取IP的常见原因_锐捷与Cisco中继.txt#S1",
+  "doc": "05_无法获取IP的常见原因_锐捷与Cisco中继.txt",
+  "title": "部分终端无法获取IP地址、或获取IP地址慢",
+  "content": "（1）网络出现环路，广播风暴淹没DHCP报文；或DHCP地址池无可分配地址；或下联设备DHCP Snooping Binding表项占满。\n（2）DHCP地址池、subVLAN未关联到superVLAN（SuperVLAN配置不完善），导致分配IP地址失败。\n（3）地址池地址分配完，导致无法分配IP地址。\n（4）接口开启802.1X认证且认证方式为纯认证模式，未放通DHCP，终端在认证前无法获取地址。"
+ },
+ "05_无法获取IP的常见原因_锐捷与Cisco中继.txt#S2": {
+  "id": "05_无法获取IP的常见原因_锐捷与Cisco中继.txt#S2",
+  "doc": "05_无法获取IP的常见原因_锐捷与Cisco中继.txt",
+  "title": "交换机版本升级后全体用户无法获取地址（真实案例）",
+  "content": "某大学5750交换机原软件版本10.2(2)，配置静态DHCP地址分配正常；升级至10.3(4b3)后所有用户无法获取地址，降回原版本仍不能获取。此类问题通常与升级后DHCP服务开关（service dhcp）、地址池配置迁移或特性默认值变化有关，需比对升级前后配置差异。"
+ },
+ "05_无法获取IP的常见原因_锐捷与Cisco中继.txt#S3": {
+  "id": "05_无法获取IP的常见原因_锐捷与Cisco中继.txt#S3",
+  "doc": "05_无法获取IP的常见原因_锐捷与Cisco中继.txt",
+  "title": "排查思路",
+  "content": "1. 区分\"全部获取不到\"还是\"部分获取不到\"：全部→服务器/地址池/服务开关层面问题；部分→链路、VLAN、Snooping、1X等接入层问题。\n2. 检查地址池剩余：display ip pool 查看已用/可用地址数。\n3. 检查Snooping binding表项是否满：display dhcp snooping user-bind。\n4. 检查环路：观察端口广播流量、STP拓扑变化日志。\n5. 检查接口放通策略：1X/端口安全是否阻断DHCP。\n\n====="
+ },
+ "05_无法获取IP的常见原因_锐捷与Cisco中继.txt#S4": {
+  "id": "05_无法获取IP的常见原因_锐捷与Cisco中继.txt#S4",
+  "doc": "05_无法获取IP的常见原因_锐捷与Cisco中继.txt",
+  "title": "Cisco Catalyst 3750 跨VLAN DHCP服务不可用（思科官方故障排除文档摘录）",
+  "content": "来源：Cisco官方《Catalyst 3750系列交换机常见问题故障排除》（cisco.com/zh_cn/support/docs/switches/catalyst-3750-series-switches/77805-troubleshoot-3750.pdf）"
+ },
+ "05_无法获取IP的常见原因_锐捷与Cisco中继.txt#S5": {
+  "id": "05_无法获取IP的常见原因_锐捷与Cisco中继.txt#S5",
+  "doc": "05_无法获取IP的常见原因_锐捷与Cisco中继.txt",
+  "title": "问题：DHCP服务在VLAN间不可用",
+  "content": "当Catalyst 3750充当DHCP中继代理时，它可能不会为DHCP服务器所在VLAN之外的VLAN中的客户端提供服务。要解决此问题，按以下步骤：\n1. 验证交换机上是否已启用IP路由：全局配置模式下执行 ip routing。3750作为三层交换机默认不开启IP路由，未开启时中继的DHCP单播报文无法跨VLAN转发。\n2. 验证VTP版本2是否在网络中运行：vtp mode server + vtp version 2。VTP版本1不支持扩展VLAN（VLAN ID >1005），若中继的VLAN为扩展VLAN，版本1会导致信息不完整。\n3. 在DHCP服务器所在VLAN之外的各VLAN接口配置 ip helper-address <DHCP服务器IP>，该命令是Cisco侧启用DHCP中继的关键，等价于华为的 dhcp select relay + dhcp relay server-ip。\n4. 用 show dhcp relay 与 show ip route 验证中继与路由可达。"
+ },
+ "05_无法获取IP的常见原因_锐捷与Cisco中继.txt#S6": {
+  "id": "05_无法获取IP的常见原因_锐捷与Cisco中继.txt#S6",
+  "doc": "05_无法获取IP的常见原因_锐捷与Cisco中继.txt",
+  "title": "要点",
+  "content": "DHCP Discover是广播报文，跨VLAN必须依赖中继代理（Cisco: ip helper-address / 华为: dhcp select relay + dhcp relay server-ip）将其转为单播送达服务器；同时三层交换必须开启IP路由（ip routing），否则中继回程报文无法路由。"
+ },
+ "07_堆叠VLAN僵尸状态故障案例.txt#S0": {
+  "id": "07_堆叠VLAN僵尸状态故障案例.txt#S0",
+  "doc": "07_堆叠VLAN僵尸状态故障案例.txt",
+  "title": "交换机堆叠中VLAN停止转发流量，删除重建VLAN后恢复（真实社区案例）",
+  "content": "来源：HPE Aruba社区论坛《Aruba 6200F Stack - VLAN stopped passing traffic, fixed only by deleting and recreating the VLAN》（community.networking.hpe.com）"
+ },
+ "07_堆叠VLAN僵尸状态故障案例.txt#S1": {
+  "id": "07_堆叠VLAN僵尸状态故障案例.txt#S1",
+  "doc": "07_堆叠VLAN僵尸状态故障案例.txt",
+  "title": "问题现象",
+  "content": "Aruba 6200F堆叠系统中，VLAN 55突然停止转发流量：接入该VLAN的终端DHCP请求无法到达中继（DHCP relay），终端拿不到IP；堆叠成员上VLAN配置与端口划分看起来均正常，重启交换机无效。"
+ },
+ "07_堆叠VLAN僵尸状态故障案例.txt#S2": {
+  "id": "07_堆叠VLAN僵尸状态故障案例.txt#S2",
+  "doc": "07_堆叠VLAN僵尸状态故障案例.txt",
+  "title": "解决过程",
+  "content": "1. 从堆叠中删除VLAN 55；\n2. 重新创建VLAN 55；\n3. 重新应用原有端口划分。\n未做任何其他配置更改。重建VLAN后立即：DHCP请求重新到达中继、终端正常获取IP、交换机可达网关、用户网络完全恢复。"
+ },
+ "07_堆叠VLAN僵尸状态故障案例.txt#S3": {
+  "id": "07_堆叠VLAN僵尸状态故障案例.txt#S3",
+  "doc": "07_堆叠VLAN僵尸状态故障案例.txt",
+  "title": "分析要点",
+  "content": "配置正确但流量不通、且删除重建即恢复的故障，通常指向设备内部转发表项异常（如VLAN成员表、MAC表、堆叠同步状态不一致），而非配置逻辑错误。此类\"僵尸VLAN\"问题在堆叠/集群等多控制平面场景中偶发，排查时应：\n1. 先排除配置层（VLAN创建、端口tag、trunk放行、中继指向）；\n2. 检查堆叠同步状态与成员一致性；\n3. 查看转发表项（MAC表、VLAN表）是否与配置匹配；\n4. 最后才考虑删除重建VLAN这类影响业务的动作，并在变更窗口执行。"
+ },
+ "07_堆叠VLAN僵尸状态故障案例.txt#S4": {
+  "id": "07_堆叠VLAN僵尸状态故障案例.txt#S4",
+  "doc": "07_堆叠VLAN僵尸状态故障案例.txt",
+  "title": "经验",
+  "content": "\"配置对但不通\"是表项/状态类故障的典型特征；\"重启无效、重建有效\"进一步说明是持久化的转发表状态异常，而不是进程内存问题。"
+ },
+ "08_STP转发延迟导致DHCP失败.txt#S0": {
+  "id": "08_STP转发延迟导致DHCP失败.txt#S0",
+  "doc": "08_STP转发延迟导致DHCP失败.txt",
+  "title": "STP端口转发延迟导致DHCP获取失败（网络工程笔记）",
+  "content": "来源：atlascommtech《Devices Can't Get an IP: DHCP Troubleshooting on Switches》（atlascommtech.com/notes/dhcp-address-assignment-failure）"
+ },
+ "08_STP转发延迟导致DHCP失败.txt#S1": {
+  "id": "08_STP转发延迟导致DHCP失败.txt#S1",
+  "doc": "08_STP转发延迟导致DHCP失败.txt",
+  "title": "原因",
+  "content": "如果交换机端口未配置为STP边缘端口（edge port），终端接入时端口UP会被当作拓扑变化，触发STP重新计算——期间端口经历Listening+Learning共约30秒不转发任何数据。而终端的DHCP客户端通常只发送4次Discover（约14秒超时重试），如果4次Discover全部落在这30秒静默窗口内，终端最终报\"DHCP获取失败\"，这与DHCP服务器、地址池配置完全无关。"
+ },
+ "08_STP转发延迟导致DHCP失败.txt#S2": {
+  "id": "08_STP转发延迟导致DHCP失败.txt#S2",
+  "doc": "08_STP转发延迟导致DHCP失败.txt",
+  "title": "判断方法",
+  "content": "- 故障呈现\"接入瞬间拿不到IP，等待几十秒后再renew就能拿到\"的时间相关性；\n- 端口日志出现STP状态迁移（discarding→learning→forwarding）；\n- 服务器侧能看到Discover到达与否：若Discover都到不了服务器，问题在二层转发窗口，不在DHCP层。"
+ },
+ "08_STP转发延迟导致DHCP失败.txt#S3": {
+  "id": "08_STP转发延迟导致DHCP失败.txt#S3",
+  "doc": "08_STP转发延迟导致DHCP失败.txt",
+  "title": "解决",
+  "content": "将接终端的端口配置为边缘端口（华为：stp edged-port enable；Cisco：spanning-tree portfast），端口UP后立即进入转发状态，跳过30秒延迟。上行/互联端口严禁配置边缘端口，防止环路。"
+ },
+ "08_STP转发延迟导致DHCP失败.txt#S4": {
+  "id": "08_STP转发延迟导致DHCP失败.txt#S4",
+  "doc": "08_STP转发延迟导致DHCP失败.txt",
+  "title": "要点",
+  "content": "DHCP获取失败不一定是DHCP问题——二层STP计时器、端口安全、环路检测等都会在\"终端刚接入\"这个时间点制造与DHCP相似的表象。排查时应先确认Discover报文是否到达服务器，再决定向三层还是二层方向深挖。"
+ }
+}
