@@ -1,0 +1,25 @@
+【同VLAN内设备互通故障排查方法（TP-LINK Omada交换机官方指南）】
+来源：TP-LINK Omada官方知识库《What to Do if Devices in the Same VLAN Cannot Communicate with Each Other When Connected to a TP-Link Switch》（support.omadanetworks.com/ca/document/13174/）
+
+【场景】
+两台配置静态IP、同属VLAN 10的PC分别接入三台交换机，彼此无法通信。数据报文需跨三台交换机传输。
+
+【排查步骤】
+Step 1 检查端口状态：SYSTEM > System Info > System Summary 确认接PC的端口与上行端口均为Link Up。若端口状态不稳定或协商速率异常，到MAINTENANCE > Device Diagnostics做线缆检测，确认网线正常。
+
+Step 2 检查生成树与环路检测状态：独立模式下STP与环路检测默认关闭；控制器模式下STP关闭、环路检测默认开启。若STP开启，到L2 FEATURES > Spanning Tree > Port Config确认上行口状态为Forwarding而非被阻塞（Discarding/Blocking说明该口被STP挡住，同VLAN流量无法通过）。若环路检测开启，到L2 FEATURES > Switching > Port > Loopback Detection确认端口未被环路阻断。
+方法1：CLI查看端口丢弃计数，Tx Discards/Rx Discards为0表示无拥塞丢包。
+方法2：MAINTENANCE > Traffic Monitor观察端口收发字节数，推算平均吞吐与带宽比较，判断是否拥塞。
+
+Step 3 检查VLAN是否创建：L2 FEATURES > VLAN > 802.1Q VLAN 确认VLAN 10已在每台中间交换机上创建。任何一台未创建该VLAN，报文都会被丢弃——这是同VLAN跨多交换机不通的最常见原因。
+
+Step 4 检查端口VLAN配置：L2 FEATURES > VLAN > 802.1Q VLAN > VLAN Config，确认接PC的端口以untagged方式加入VLAN 10，级联上行端口以tagged方式加入VLAN 10。PC口通常untagged、级联口必须tagged。
+
+Step 5 检查PVID配置：L2 FEATURES > VLAN > 802.1Q VLAN > Port Config，接PC端口的PVID应设为10（收到untagged帧时打上VLAN 10标签），级联口PVID保持默认1。PVID配错会导致untagged报文进入错误VLAN。
+
+Step 6 检查MAC地址表：L2 FEATURES > Switching > MAC Address > Address Table，确认MAC、VLAN ID与端口的映射正确。映射错误（如MAC学习在错误端口/VLAN）会导致转发失败，可清除MAC表重新学习。
+
+Step 7 检查过滤策略：SECURITY > ACL 确认没有ACL拦截VLAN 10流量；SECURITY > IPv4 IMPB 确认ARP Detection、IPv4 Source Guard未启用（默认关闭），这些安全特性启用后未正确绑定也会丢弃正常报文。
+
+【要点总结】
+同VLAN互通故障的排查顺序：物理链路→STP/环路检测阻塞→丢包统计→VLAN创建→端口tag/untagged→PVID→MAC表→ACL与IMPB。核心原理：跨交换机同VLAN通信要求链路上每一台交换机都创建了该VLAN，且级联口trunk放行该VLAN（tagged）。
