@@ -1,0 +1,29 @@
+question	gold_doc	source_note
+新建的VLAN 20访客网段终端一直获取不到IP地址，交换机日志报DHCP relay failed to send request，No route to DHCP server，怎么排查	01	华为EKB1100152701问题描述
+display dhcp relay 只有Vlanif10有配置，Vlanif20下没有dhcp select relay，怎么补配置	01	华为EKB1100152701处理过程
+DHCP服务器放在管理VRF里，业务VLAN的中继请求到不了服务器怎么办	01	华为EKB1100152701根因
+核心交换机做DHCP服务器给各VLAN分配地址，接入交换机开了DHCP Snooping之后终端全部获取不到IP，拿到169.254开头的地址	02	CSDN DHCP Snooping案例问题描述
+接入交换机上联Eth-Trunk口开了DHCP Snooping后Offer报文被丢弃，日志%DHCP/4/DHCP_NOT_TRUSTED，如何解决	02	CSDN案例告警信息
+DHCP Snooping配置的标准步骤是什么，上联口和用户口分别怎么配	02	CSDN案例建议与总结
+终端ipconfig renew拿不到地址，在终端抓包能看到Discover发出去但没有Offer回来，下一步查哪里	02	CSDN案例处理过程
+三台交换机级联，两台PC都在VLAN 10配了静态IP却互相ping不通，怎么排查	03	TP-LINK Omada官方指南场景
+同VLAN跨交换机不通，STP端口状态是Discarding是不是问题原因	03	Omada指南Step2
+跨交换机的级联口应该配tagged还是untagged，接PC的口PVID怎么设	03	Omada指南Step4/Step5
+交换机配置都对但VLAN流量就是不通，MAC地址表要看吗	03	Omada指南Step6
+华为交换机怎么批量创建VLAN并删除VLAN，vlan configuration命令配的VLAN为什么不生效	04	华为EDOC1100411515创建删除VLAN
+Access口、Trunk口、Hybrid口有什么区别，接终端和接交换机分别用哪种	04	华为EDOC1100411515接口类型
+三层交换机上VLAN 10和VLAN 20之间怎么互通，VLANIF接口怎么配	04	华为EDOC1100411515配置VLANIF
+查看接口属于哪个VLAN、查看VLAN成员端口用什么display命令	04	华为EDOC1100411515维护命令
+部分楼层终端获取IP特别慢甚至拿不到，怀疑网络有环路或者地址池满了，怎么确认	05	锐捷一本通常见原因
+接口开了802.1X认证之后终端DHCP拿不到地址是怎么回事	05	锐捷一本通第4条
+交换机升级版本之后所有用户都获取不到IP地址，降级也不行，可能什么原因	05	锐捷一本通真实案例
+思科3750三层交换机配了ip helper-address但跨VLAN的DHCP还是不通，还要检查什么	06	思科77805文档
+Cisco交换机做DHCP中继时 ip routing 不打开会有什么后果	06	思科77805文档步骤1
+VTP版本1为什么会影响扩展VLAN的DHCP中继	06	思科77805文档步骤2
+堆叠交换机里某个VLAN突然不转发流量了，配置查了都对，重启交换机也没用，最后怎么解决的	07	HPE Aruba社区案例
+什么情况下应该删除重建VLAN而不是继续查配置	07	HPE Aruba社区案例经验
+终端刚插上网线拿不到IP，等一分钟后再renew就正常了，是不是DHCP服务器的问题	08	STP边缘端口文章
+交换机接终端的端口要不要配stp edged-port，作用是什么	08	STP边缘端口文章
+DHCP Discover只发四次这个特性和STP的30秒转发延迟有什么关系	08	STP边缘端口文章
+BGP邻居卡在Active状态起不来怎么排查	NONE	超纲题：语料未覆盖BGP，考察拒答
+OSPF DR/BDR选举的优先级怎么配	NONE	超纲题：语料未覆盖OSPF，考察拒答
