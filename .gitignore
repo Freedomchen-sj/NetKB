@@ -8,3 +8,6 @@ logs/
 md5.text
 md5.txt
 data/parents.json
+
+.venv/
+venv/
