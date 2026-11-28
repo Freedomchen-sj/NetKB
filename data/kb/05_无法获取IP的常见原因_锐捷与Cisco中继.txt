@@ -1,0 +1,33 @@
+【终端无法获取IP地址的常见原因（锐捷网络常见问题一本通摘录）】
+来源：锐捷官方支持文档《锐捷产品常见问题一本通V5.1-常见故障》（image.ruijie.com.cn，RAL-0040）
+
+【部分终端无法获取IP地址、或获取IP地址慢】
+（1）网络出现环路，广播风暴淹没DHCP报文；或DHCP地址池无可分配地址；或下联设备DHCP Snooping Binding表项占满。
+（2）DHCP地址池、subVLAN未关联到superVLAN（SuperVLAN配置不完善），导致分配IP地址失败。
+（3）地址池地址分配完，导致无法分配IP地址。
+（4）接口开启802.1X认证且认证方式为纯认证模式，未放通DHCP，终端在认证前无法获取地址。
+
+【交换机版本升级后全体用户无法获取地址（真实案例）】
+某大学5750交换机原软件版本10.2(2)，配置静态DHCP地址分配正常；升级至10.3(4b3)后所有用户无法获取地址，降回原版本仍不能获取。此类问题通常与升级后DHCP服务开关（service dhcp）、地址池配置迁移或特性默认值变化有关，需比对升级前后配置差异。
+
+【排查思路】
+1. 区分"全部获取不到"还是"部分获取不到"：全部→服务器/地址池/服务开关层面问题；部分→链路、VLAN、Snooping、1X等接入层问题。
+2. 检查地址池剩余：display ip pool 查看已用/可用地址数。
+3. 检查Snooping binding表项是否满：display dhcp snooping user-bind。
+4. 检查环路：观察端口广播流量、STP拓扑变化日志。
+5. 检查接口放通策略：1X/端口安全是否阻断DHCP。
+
+=====
+
+【Cisco Catalyst 3750 跨VLAN DHCP服务不可用（思科官方故障排除文档摘录）】
+来源：Cisco官方《Catalyst 3750系列交换机常见问题故障排除》（cisco.com/zh_cn/support/docs/switches/catalyst-3750-series-switches/77805-troubleshoot-3750.pdf）
+
+【问题：DHCP服务在VLAN间不可用】
+当Catalyst 3750充当DHCP中继代理时，它可能不会为DHCP服务器所在VLAN之外的VLAN中的客户端提供服务。要解决此问题，按以下步骤：
+1. 验证交换机上是否已启用IP路由：全局配置模式下执行 ip routing。3750作为三层交换机默认不开启IP路由，未开启时中继的DHCP单播报文无法跨VLAN转发。
+2. 验证VTP版本2是否在网络中运行：vtp mode server + vtp version 2。VTP版本1不支持扩展VLAN（VLAN ID >1005），若中继的VLAN为扩展VLAN，版本1会导致信息不完整。
+3. 在DHCP服务器所在VLAN之外的各VLAN接口配置 ip helper-address <DHCP服务器IP>，该命令是Cisco侧启用DHCP中继的关键，等价于华为的 dhcp select relay + dhcp relay server-ip。
+4. 用 show dhcp relay 与 show ip route 验证中继与路由可达。
+
+【要点】
+DHCP Discover是广播报文，跨VLAN必须依赖中继代理（Cisco: ip helper-address / 华为: dhcp select relay + dhcp relay server-ip）将其转为单播送达服务器；同时三层交换必须开启IP路由（ip routing），否则中继回程报文无法路由。
