@@ -1,0 +1,44 @@
+【华为交换机VLAN基础配置与命令（S5700/S6700 V200R024C00配置指南摘录）】
+来源：华为S1700/S5700/S6700 V600R024C00配置指南-以太网交换 EDOC1100411515（info.support.huawei.com/enterprise/zh/doc/EDOC1100411515）
+
+【VLAN简介】
+VLAN将不需要互访的主机隔离，可提高网络安全、减少广播流量、抑制广播风暴。接口加入VLAN后才能转发该VLAN的报文。基于端口的VLAN划分使同一VLAN内主机互通、不同VLAN间隔离，广播报文被限制在VLAN内。以太网接口分为Access、Trunk、Hybrid、Dot1q-tunnel四种链路类型。
+
+【创建和删除VLAN】
+执行 system-view 进入系统视图。
+执行 vlan vlan-id 创建VLAN并进入VLAN视图（VLAN已存在则直接进入）。VLAN取值范围1～4094，VLAN 1为默认VLAN不可删除。
+通过 vlan configuration 命令可不创建VLAN直接进入VLAN配置视图，但对应VLAN及配置不生效，必须通过 vlan vlan-id 创建后配置才生效。
+批量创建：vlan batch { vlan-id1 [ to vlan-id2 ] | to vlan-id3 }。
+删除：undo vlan vlan-id（不能删除VLAN 1及仍在转发报文的VLAN）。
+
+【配置接口加入VLAN】
+Access接口（接终端）：
+interface GigabitEthernet0/0/1
+ port link-type access
+ port default vlan 10
+Trunk接口（交换机互联，需放行多VLAN带标签通过）：
+interface GigabitEthernet0/0/24
+ port link-type trunk
+ port trunk allow-pass vlan 10 20
+Hybrid接口可同时带标签与不带标签发送，配置 port hybrid pvid vlan、port hybrid untagged/tagged vlan 控制。
+
+【配置VLANIF接口（三层VLAN间路由）】
+不同VLAN间互通必须经过三层设备。在交换机上创建VLANIF接口并配置IP作为VLAN网关：
+interface Vlanif10
+ ip address 192.168.10.1 255.255.255.0
+interface Vlanif20
+ ip address 192.168.20.1 255.255.255.0
+开启ARP代理与路由后实现VLAN间转发。
+
+【维护与查看命令】
+display vlan [vlan-id | all | summary]：查看VLAN创建情况及成员端口。
+display port vlan：查看接口链路类型与所属VLAN。
+display vlan verbose：查看VLAN详细信息。
+display ip interface brief：查看VLANIF接口状态与IP。
+
+【VLAN常见配置错误】
+1. 终端口配成trunk且PVID错误，报文进入非预期VLAN。
+2. 级联口未 allow-pass 目标VLAN，跨交换机同VLAN不通。
+3. 只在一台交换机创建VLAN，中间设备缺VLAN导致丢弃。
+4. VLANIF未配置IP或未up，VLAN间路由失败。
+5. 误用 vlan configuration 进入视图配置后以为生效，实际VLAN未创建。
