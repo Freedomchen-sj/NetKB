@@ -21,7 +21,7 @@ PARENT_STORE = os.path.join(BASE_DIR, 'data', 'parents.json')
 VECTOR_TOP_K = 5
 BM25_TOP_K = 5
 RRF_K = 60
-RERANK_TOP_N = 3
+RERANK_TOP_N = 5   # 精排保留数：3对短模糊问题截断太狠，会丢掉部分相关资料（实测"vlan20找不到端口"案例）
 CHILD_CHUNK_MAX = 400
 
 # ---------- API服务 ----------
