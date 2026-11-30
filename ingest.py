@@ -103,7 +103,7 @@ def main():
     store.add_texts(
         texts=[c['content'] for c in children],
         ids=[c['id'] for c in children],
-        metadatas=[{'doc': c['doc'], 'parent_id': c['parent_id'], 'title': c['title']} for c in children],
+        metadatas=[{'id': c['id'], 'doc': c['doc'], 'parent_id': c['parent_id'], 'title': c['title']} for c in children],
     )
     print(f'向量库写入完成：{config.CHROMA_DIR}')
 
