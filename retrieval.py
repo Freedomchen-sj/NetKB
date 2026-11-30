@@ -108,7 +108,7 @@ def rerank(query: str, candidates):
         model=config.RERANK_MODEL,
         query=query,
         documents=documents,
-        top_n=config.RERANK_TOP_N,
+        top_n=min(config.RERANK_TOP_N, len(candidates)),
     )
     if resp.status_code != 200:
         raise RuntimeError(f'rererank调用失败: {resp.code} {resp.message}')
