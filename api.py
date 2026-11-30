@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 
 import config
 from retrieval import retrieve
-from rag import answer, format_docs, format_history, _chain
+from rag import answer, answer_stream
 
 app = FastAPI(title='NetKB 网络设备文档问答服务', version='1.0.0')
 
@@ -150,14 +150,11 @@ def ask_stream(req: AskReq, request: Request):
     check_rate_limit(request.client.host)
 
     def gen():
-        docs = retrieve(req.question, mode=req.mode)
-        prompt = format_docs(docs)
+        docs, stream = answer_stream(
+            req.question, mode=req.mode,
+            history=[(h[0], h[1]) for h in req.history if len(h) == 2])
         yield f'event: sources\ndata: {json.dumps([d["doc"] for d in docs], ensure_ascii=False)}\n\n'
-        chain = format_docs.__self__ if False else _chain  # noqa: 保持引用清晰
-        input_dict = {'context': prompt,
-                      'history': format_history([(h[0], h[1]) for h in req.history if len(h) == 2]),
-                      'question': req.question}
-        for chunk in chain.stream(input_dict):
+        for chunk in stream:
             yield f'event: token\ndata: {json.dumps(chunk, ensure_ascii=False)}\n\n'
         yield 'event: done\ndata: [DONE]\n\n'
 
