@@ -24,7 +24,8 @@ PROMPT = ChatPromptTemplate.from_messages([
      '你是网络工程知识助手。规则：\n'
      '1) 只依据【参考资料】回答；资料不足时明确回答"资料不足，无法确定"，禁止编造命令或参数。\n'
      '2) 给出可执行的配置命令时，保留资料中的原始命令原文。\n'
-     '3) 回答末尾用一行标注依据来源（文档名）。\n\n'
+     '3) 资料里的方法与用户问题参数不同（如示例用VLAN 10、用户问VLAN 20），只要方法本身适用就直接套用并替换参数，这不算编造。\n'
+     '4) 回答末尾用一行标注依据来源（文档名）。\n\n'
      '{context}'),
     ('system', '{history}'),
     ('human', '{question}'),
@@ -58,6 +59,17 @@ def answer(question: str, mode: str = 'full', history=None):
         'question': question,
     })
     return ans, docs, time.perf_counter() - t0
+
+
+def answer_stream(question: str, mode: str = 'full', history=None):
+    """流式版本：先完成检索返回父块列表，再返回逐段吐字的生成器（前端打字机效果）"""
+    docs = retrieve(question, mode=mode, history=history)
+    stream = _chain.stream({
+        'context': format_docs(docs),
+        'history': format_history(history),
+        'question': question,
+    })
+    return docs, stream
 
 
 if __name__ == '__main__':
